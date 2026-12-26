@@ -1,5 +1,18 @@
 import { z } from "zod";
 
+const safeImageUrlSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(500)
+  .refine(
+    (val) =>
+      val.startsWith("/") ||
+      val.startsWith("https://") ||
+      val.startsWith("http://"),
+    "Image must be a relative path or an http(s) URL"
+  );
+
 export const productVariantSchema = z.object({
   label: z.string().trim().min(1).max(80),
   storage: z.string().trim().max(40).optional(),
@@ -11,7 +24,7 @@ export const productVariantSchema = z.object({
   price: z.number().finite().positive().max(1000000),
   mrp: z.number().finite().positive().max(1000000),
   stock: z.number().int().min(0).max(10000),
-  image: z.string().trim().max(300).optional(),
+  image: safeImageUrlSchema.optional(),
 });
 
 export const productSpecSchema = z.object({
@@ -30,7 +43,8 @@ export const createProductSchema = z.object({
   badge: z.string().trim().max(32).optional(),
   shortDescription: z.string().trim().min(4).max(200),
   description: z.string().trim().min(8).max(2000),
-  image: z.string().trim().min(1).max(300),
+  image: safeImageUrlSchema,
+  gallery: z.array(safeImageUrlSchema).max(12).optional(),
   variants: z.array(productVariantSchema).optional(),
   specs: z.array(productSpecSchema).optional(),
 });

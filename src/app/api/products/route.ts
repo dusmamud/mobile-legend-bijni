@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createProduct, getProducts } from "@/lib/db";
+import { requireAdmin } from "@/lib/supabase/server";
 import { createProductSchema } from "@/lib/validation";
 
 export async function GET(req: NextRequest) {
@@ -23,6 +24,9 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  const auth = await requireAdmin();
+  if (auth.errorResponse) return auth.errorResponse;
+
   try {
     const body = await req.json();
     const parsed = createProductSchema.safeParse(body);
@@ -34,7 +38,7 @@ export async function POST(req: NextRequest) {
     }
 
     const d = parsed.data;
-    const product = await createProduct({
+    const product = await createProduct(auth.supabase, {
       name: d.name,
       brand: d.brand,
       categoryId: d.categoryId,
@@ -46,6 +50,7 @@ export async function POST(req: NextRequest) {
       shortDescription: d.shortDescription,
       description: d.description,
       image: d.image,
+      gallery: d.gallery,
       variants: d.variants ?? [],
       specs: d.specs ?? [],
     });

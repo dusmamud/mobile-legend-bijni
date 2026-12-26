@@ -1,10 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { deleteInquiry, updateInquiryStatus } from "@/lib/db";
+import { requireAdmin } from "@/lib/supabase/server";
 import { updateInquiryStatusSchema } from "@/lib/validation";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
 export async function PATCH(req: NextRequest, context: RouteContext) {
+  const auth = await requireAdmin();
+  if (auth.errorResponse) return auth.errorResponse;
+
   try {
     const { id } = await context.params;
     const body = await req.json();
@@ -15,7 +19,11 @@ export async function PATCH(req: NextRequest, context: RouteContext) {
         { status: 400 }
       );
     }
-    const updated = await updateInquiryStatus(id, parsed.data.status);
+    const updated = await updateInquiryStatus(
+      auth.supabase,
+      id,
+      parsed.data.status
+    );
     if (!updated) {
       return NextResponse.json({ error: "Inquiry not found" }, { status: 404 });
     }
@@ -30,9 +38,12 @@ export async function PATCH(req: NextRequest, context: RouteContext) {
 }
 
 export async function DELETE(_req: NextRequest, context: RouteContext) {
+  const auth = await requireAdmin();
+  if (auth.errorResponse) return auth.errorResponse;
+
   try {
     const { id } = await context.params;
-    const removed = await deleteInquiry(id);
+    const removed = await deleteInquiry(auth.supabase, id);
     if (!removed) {
       return NextResponse.json({ error: "Inquiry not found" }, { status: 404 });
     }

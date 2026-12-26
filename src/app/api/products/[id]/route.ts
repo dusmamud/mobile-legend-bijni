@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { deleteProduct, getProductByIdOrSlug, updateProduct } from "@/lib/db";
+import { requireAdmin } from "@/lib/supabase/server";
 import { updateProductSchema } from "@/lib/validation";
 
 type RouteContext = { params: Promise<{ id: string }> };
@@ -22,6 +23,9 @@ export async function GET(_req: NextRequest, context: RouteContext) {
 }
 
 export async function PATCH(req: NextRequest, context: RouteContext) {
+  const auth = await requireAdmin();
+  if (auth.errorResponse) return auth.errorResponse;
+
   try {
     const { id } = await context.params;
     const body = await req.json();
@@ -33,7 +37,7 @@ export async function PATCH(req: NextRequest, context: RouteContext) {
       );
     }
 
-    const updated = await updateProduct(id, parsed.data);
+    const updated = await updateProduct(auth.supabase, id, parsed.data);
     if (!updated) {
       return NextResponse.json({ error: "Product not found" }, { status: 404 });
     }
@@ -48,9 +52,12 @@ export async function PATCH(req: NextRequest, context: RouteContext) {
 }
 
 export async function DELETE(_req: NextRequest, context: RouteContext) {
+  const auth = await requireAdmin();
+  if (auth.errorResponse) return auth.errorResponse;
+
   try {
     const { id } = await context.params;
-    const removed = await deleteProduct(id);
+    const removed = await deleteProduct(auth.supabase, id);
     if (!removed) {
       return NextResponse.json({ error: "Product not found" }, { status: 404 });
     }

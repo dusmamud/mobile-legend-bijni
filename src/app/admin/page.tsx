@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { getCategoriesWithCounts, getInquiries, getProducts } from "@/lib/db";
+import { getAdminSession } from "@/lib/supabase/server";
 import { AdminDashboard } from "@/components/AdminDashboard";
 
 export const metadata: Metadata = {
@@ -9,10 +10,28 @@ export const metadata: Metadata = {
 };
 
 async function AdminContent() {
+  const { supabase, user, isAdmin } = await getAdminSession();
+
+  if (!user || !isAdmin) {
+    return (
+      <AdminDashboard
+        initialProducts={[]}
+        categories={[]}
+        initialInquiries={[]}
+        authState={{
+          isAuthenticated: Boolean(user),
+          isAdmin: false,
+          userId: user?.id ?? null,
+          userEmail: user?.email ?? null,
+        }}
+      />
+    );
+  }
+
   const [products, categories, inquiries] = await Promise.all([
     getProducts({ sort: "newest" }),
     getCategoriesWithCounts(),
-    getInquiries(),
+    getInquiries(supabase),
   ]);
 
   return (
@@ -20,6 +39,12 @@ async function AdminContent() {
       initialProducts={products}
       categories={categories}
       initialInquiries={inquiries}
+      authState={{
+        isAuthenticated: true,
+        isAdmin: true,
+        userId: user.id,
+        userEmail: user.email ?? null,
+      }}
     />
   );
 }

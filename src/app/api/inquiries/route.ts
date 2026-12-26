@@ -1,10 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createInquiry, getInquiries } from "@/lib/db";
+import { requireAdmin } from "@/lib/supabase/server";
 import { createInquirySchema } from "@/lib/validation";
 
 export async function GET() {
+  const auth = await requireAdmin();
+  if (auth.errorResponse) return auth.errorResponse;
+
   try {
-    const inquiries = await getInquiries();
+    const inquiries = await getInquiries(auth.supabase);
     return NextResponse.json({ inquiries, count: inquiries.length });
   } catch (err) {
     console.error("GET /api/inquiries failed:", err);

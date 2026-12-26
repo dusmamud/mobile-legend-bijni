@@ -1,21 +1,34 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import {
-  AlertTriangle,
+  CheckCircle2,
+  LogOut,
   Pencil,
   Plus,
   Search,
+  ShieldCheck,
   Trash2,
+  Upload,
   X,
 } from "lucide-react";
 import type { Category, Inquiry, InquiryStatus, Product } from "@/lib/types";
 import { formatINR, formatShortDate } from "@/lib/format";
+import { createClient } from "@/lib/supabase/client";
+
+interface AdminAuthState {
+  isAuthenticated: boolean;
+  isAdmin: boolean;
+  userId: string | null;
+  userEmail: string | null;
+}
 
 interface AdminDashboardProps {
   initialProducts: Product[];
   categories: Array<Category & { count: number }>;
   initialInquiries: Inquiry[];
+  authState: AdminAuthState;
 }
 
 const IMAGE_PRESETS = [
@@ -63,11 +76,187 @@ const EMPTY_FORM: ProductFormState = {
   description: "",
 };
 
-export function AdminDashboard({
+function AdminLoginCard() {
+  const router = useRouter();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    setError("");
+
+    try {
+      const supabase = createClient();
+      const { error: signInError } = await supabase.auth.signInWithPassword({
+        email: email.trim(),
+        password,
+      });
+
+      if (signInError) {
+        setError(signInError.message || "Invalid email or password.");
+        return;
+      }
+
+      router.refresh();
+    } catch {
+      setError("Network error while signing in. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="admin-wrap">
+      <div
+        className="kpi-card"
+        style={{ maxWidth: 460, margin: "24px auto", padding: 32 }}
+      >
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 10,
+            marginBottom: 8,
+          }}
+        >
+          <ShieldCheck size={22} aria-hidden="true" />
+          <h2 style={{ fontSize: "1.35rem", fontWeight: 700, margin: 0 }}>
+            Admin Sign In
+          </h2>
+        </div>
+        <p style={{ color: "var(--zinc-500)", fontSize: "0.9rem", marginBottom: 22 }}>
+          Sign in with your Supabase Auth admin account to manage inventory,
+          upload product photos, and view customer inquiries.
+        </p>
+
+        <form className="form-grid" onSubmit={handleLogin}>
+          {error ? (
+            <div className="alert-banner alert-danger" role="alert">
+              {error}
+            </div>
+          ) : null}
+
+          <div className="field">
+            <label htmlFor="admin-email">Email</label>
+            <input
+              id="admin-email"
+              type="email"
+              required
+              autoComplete="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="admin@mobilelegendsbijni.in"
+            />
+          </div>
+
+          <div className="field">
+            <label htmlFor="admin-password">Password</label>
+            <input
+              id="admin-password"
+              type="password"
+              required
+              autoComplete="current-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="Enter your password"
+            />
+          </div>
+
+          <button
+            type="submit"
+            className="btn btn-primary"
+            disabled={loading}
+            style={{ width: "100%", justifyContent: "center" }}
+          >
+            {loading ? "Signing in…" : "Sign In"}
+          </button>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+export function AdminDashboard(props: AdminDashboardProps) {
+  const { authState } = props;
+  if (!authState.isAuthenticated) {
+    return <AdminLoginCard />;
+  }
+  if (!authState.isAdmin) {
+    return <AdminUnauthorizedCard authState={authState} />;
+  }
+  return <AdminDashboardWorkspace {...props} />;
+}
+
+function AdminUnauthorizedCard({ authState }: { authState: AdminAuthState }) {
+  const router = useRouter();
+  const [signingOut, setSigningOut] = useState(false);
+
+  const handleSignOut = async () => {
+    setSigningOut(true);
+    try {
+      const supabase = createClient();
+      await supabase.auth.signOut();
+      router.refresh();
+    } finally {
+      setSigningOut(false);
+    }
+  };
+
+  return (
+    <div className="admin-wrap">
+      <div
+        className="kpi-card"
+        style={{ maxWidth: 560, margin: "24px auto", padding: 32 }}
+      >
+        <h2 style={{ fontSize: "1.3rem", fontWeight: 700, marginBottom: 8 }}>
+          Admin Access Required
+        </h2>
+        <p style={{ color: "var(--zinc-500)", fontSize: "0.92rem", marginBottom: 16 }}>
+          Signed in as <strong>{authState.userEmail ?? "Unknown user"}</strong>,
+          but this account is not listed in <code>public.admin_users</code>.
+        </p>
+        {authState.userId ? (
+          <div
+            className="alert-banner alert-warning"
+            style={{ marginBottom: 20, flexDirection: "column", gap: 8 }}
+          >
+            <span style={{ fontSize: "0.85rem" }}>
+              Run this SQL in Supabase SQL Editor to grant admin access:
+            </span>
+            <code
+              style={{
+                fontSize: "0.78rem",
+                wordBreak: "break-all",
+                display: "block",
+              }}
+            >
+              {`insert into public.admin_users (user_id, email) values ('${authState.userId}', '${authState.userEmail ?? ""}');`}
+            </code>
+          </div>
+        ) : null}
+        <button
+          type="button"
+          className="btn btn-outline"
+          onClick={handleSignOut}
+          disabled={signingOut}
+        >
+          <LogOut size={16} /> {signingOut ? "Signing out…" : "Sign Out"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function AdminDashboardWorkspace({
   initialProducts,
   categories,
   initialInquiries,
+  authState,
 }: AdminDashboardProps) {
+  const router = useRouter();
   const [tab, setTab] = useState<"products" | "inquiries">("products");
   const [products, setProducts] = useState<Product[]>(initialProducts);
   const [inquiries, setInquiries] = useState<Inquiry[]>(initialInquiries);
@@ -75,10 +264,52 @@ export function AdminDashboard({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<ProductFormState>(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
+  const [uploadingImage, setUploadingImage] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
   const [formError, setFormError] = useState("");
   const [feedback, setFeedback] = useState("");
 
   const productModalRef = useRef<HTMLDialogElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const handleSignOut = async () => {
+    setSigningOut(true);
+    try {
+      const supabase = createClient();
+      await supabase.auth.signOut();
+      router.refresh();
+    } finally {
+      setSigningOut(false);
+    }
+  };
+
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setUploadingImage(true);
+    setFormError("");
+    try {
+      const body = new FormData();
+      body.append("file", file);
+      const res = await fetch("/api/upload", {
+        method: "POST",
+        body,
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setFormError(data.error || "Failed to upload image.");
+        return;
+      }
+      setForm((prev) => ({ ...prev, image: data.url }));
+      setFeedback("Image uploaded to Supabase Storage (mobiles).");
+    } catch {
+      setFormError("Network error while uploading image.");
+    } finally {
+      setUploadingImage(false);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+    }
+  };
 
   const filteredProducts = useMemo(() => {
     const term = search.trim().toLowerCase();
@@ -230,14 +461,33 @@ export function AdminDashboard({
 
   return (
     <div className="admin-wrap">
-      <div className="alert-banner alert-warning" style={{ marginBottom: 22 }}>
-        <AlertTriangle size={18} style={{ flexShrink: 0, marginTop: 2 }} />
-        <span>
-          <strong>Local Demo Mode:</strong> Data persists to{" "}
-          <code>data/store.json</code>. Authentication is intentionally not
-          configured yet — add real auth (e.g., Supabase Auth or Firebase Auth)
-          and a managed database before deploying publicly.
-        </span>
+      <div
+        className="alert-banner alert-success"
+        style={{
+          marginBottom: 22,
+          justifyContent: "space-between",
+          alignItems: "center",
+          flexWrap: "wrap",
+          gap: 12,
+        }}
+      >
+        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+          <CheckCircle2 size={18} style={{ flexShrink: 0 }} aria-hidden="true" />
+          <span>
+            <strong>Supabase Connected:</strong> Signed in as{" "}
+            <strong>{authState.userEmail}</strong> (Postgres + Storage{" "}
+            <code>mobiles</code>).
+          </span>
+        </div>
+        <button
+          type="button"
+          className="btn btn-outline btn-sm"
+          onClick={handleSignOut}
+          disabled={signingOut}
+          style={{ background: "#ffffff" }}
+        >
+          <LogOut size={15} /> {signingOut ? "Signing out…" : "Sign Out"}
+        </button>
       </div>
 
       {feedback ? (
@@ -552,12 +802,21 @@ export function AdminDashboard({
                 </select>
               </div>
               <div className="field">
-                <label htmlFor="prod-image">Product Image</label>
+                <label htmlFor="prod-image-preset">Product Image Preset</label>
                 <select
-                  id="prod-image"
-                  value={form.image}
-                  onChange={(e) => setForm({ ...form, image: e.target.value })}
+                  id="prod-image-preset"
+                  value={
+                    IMAGE_PRESETS.some((p) => p.value === form.image)
+                      ? form.image
+                      : ""
+                  }
+                  onChange={(e) => {
+                    if (e.target.value) {
+                      setForm({ ...form, image: e.target.value });
+                    }
+                  }}
                 >
+                  <option value="">Custom / Uploaded URL</option>
                   {IMAGE_PRESETS.map((preset) => (
                     <option key={preset.value} value={preset.value}>
                       {preset.label}
@@ -565,6 +824,56 @@ export function AdminDashboard({
                   ))}
                 </select>
               </div>
+            </div>
+
+            <div className="field">
+              <label htmlFor="prod-image-url">
+                Image URL or Upload to Storage (<code>mobiles</code> bucket)
+              </label>
+              <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+                {form.image ? (
+                  <img
+                    src={form.image}
+                    alt="Product preview"
+                    width={48}
+                    height={48}
+                    style={{
+                      objectFit: "cover",
+                      borderRadius: 8,
+                      border: "1px solid var(--zinc-200)",
+                      flexShrink: 0,
+                    }}
+                  />
+                ) : null}
+                <input
+                  id="prod-image-url"
+                  required
+                  value={form.image}
+                  onChange={(e) => setForm({ ...form, image: e.target.value })}
+                  placeholder="https://... or /images/..."
+                  style={{ flex: "1 1 200px", minWidth: 0 }}
+                />
+                <input
+                  ref={fileInputRef}
+                  id="prod-image-file"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
+                  onChange={handleImageUpload}
+                  hidden
+                />
+                <button
+                  type="button"
+                  className="btn btn-outline btn-sm"
+                  disabled={uploadingImage}
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                  <Upload size={15} />{" "}
+                  {uploadingImage ? "Uploading…" : "Upload Photo"}
+                </button>
+              </div>
+              <span style={{ fontSize: "0.78rem", color: "var(--zinc-500)" }}>
+                Accepts JPEG, PNG, WebP, GIF, or AVIF up to 5 MB.
+              </span>
             </div>
 
             <div className="form-row-2">
@@ -665,7 +974,7 @@ export function AdminDashboard({
             type="submit"
             form="product-editor-form"
             className="btn btn-primary"
-            disabled={saving}
+            disabled={saving || uploadingImage}
           >
             {saving ? "Saving…" : editingId ? "Save Changes" : "Add Product"}
           </button>

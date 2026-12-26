@@ -1,34 +1,42 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Mobile Legends Bijni
 
-## Getting Started
+Next.js 16 storefront and admin dashboard for Mobile Legends Bijni, backed by **Supabase** (Postgres, Storage bucket `mobiles`, and Supabase Auth).
 
-First, run the development server:
+## Environment Variables
+
+Copy `.env.example` to `.env.local` and set your Supabase credentials:
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+NEXT_PUBLIC_SUPABASE_URL=https://your-project-ref.supabase.co
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_your_key_here
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Database & Storage Setup
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Schema, RLS policies, and the `mobiles` Storage bucket are versioned in:
 
-## Learn More
+- [`supabase/migrations/20261226000000_initial_schema.sql`](supabase/migrations/20261226000000_initial_schema.sql)
+- [`supabase/seed.sql`](supabase/seed.sql)
 
-To learn more about Next.js, take a look at the following resources:
+## Admin Auth Setup
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Admin routes (`/admin`, product mutations, inquiry reads/updates/deletes, and Storage uploads to `mobiles`) require both:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+1. A signed-in Supabase Auth user (Email + Password).
+2. A matching row in `public.admin_users`.
 
-## Deploy on Vercel
+After creating your admin user in **Supabase Dashboard → Authentication → Users**, grant admin access in the SQL Editor:
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```sql
+insert into public.admin_users (user_id, email)
+values ('<AUTH_USER_UUID>', '<ADMIN_EMAIL>');
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Local Development
+
+```bash
+npm install
+npm run dev
+```
+
+Open [http://localhost:3000](http://localhost:3000).
