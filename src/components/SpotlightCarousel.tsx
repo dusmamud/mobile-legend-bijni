@@ -3,32 +3,20 @@
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import type { SpotlightSlide } from "@/lib/types";
 
-const SLIDES = [
-  {
-    title: "iPhone 17 Pro",
-    subtitle: "Hello, Apple Intelligence.",
-    image: "/images/ref/spotlight-iphone.webp",
-    alt: "iPhone 17 Pro macro camera module",
-    learnHref: "/catalog/apple-iphone-17-pro",
-    buyHref: "/catalog?brand=Apple",
-  },
-  {
-    title: "Galaxy S26 Ultra",
-    subtitle: "Galaxy AI",
-    image: "/images/ref/spotlight-galaxy.webp",
-    alt: "Samsung Galaxy S26 Ultra camera and stylus",
-    learnHref: "/catalog/samsung-galaxy-s26-ultra-5g",
-    buyHref: "/catalog?brand=Samsung",
-  },
-];
+interface SpotlightCarouselProps {
+  slides: SpotlightSlide[];
+}
 
-export function SpotlightCarousel() {
+export function SpotlightCarousel({ slides }: SpotlightCarouselProps) {
   const trackRef = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(0);
 
+  if (slides.length === 0) return null;
+
   const goTo = (index: number) => {
-    const wrapped = (index + SLIDES.length) % SLIDES.length;
+    const wrapped = (index + slides.length) % slides.length;
     setActive(wrapped);
     const track = trackRef.current;
     if (!track) return;
@@ -42,29 +30,31 @@ export function SpotlightCarousel() {
     const track = trackRef.current;
     if (!track || !track.clientWidth) return;
     const idx = Math.round(track.scrollLeft / track.clientWidth);
-    if (idx !== active && idx >= 0 && idx < SLIDES.length) {
+    if (idx !== active && idx >= 0 && idx < slides.length) {
       setActive(idx);
     }
   };
 
   return (
     <section className="ref-spotlight-wrap" aria-label="Featured flagships">
-      <button
-        type="button"
-        className="spotlight-arrow prev"
-        aria-label="Previous spotlight"
-        onClick={() => goTo(active - 1)}
-      >
-        <ChevronLeft size={22} />
-      </button>
+      {slides.length > 1 ? (
+        <button
+          type="button"
+          className="spotlight-arrow prev"
+          aria-label="Previous spotlight"
+          onClick={() => goTo(active - 1)}
+        >
+          <ChevronLeft size={22} />
+        </button>
+      ) : null}
 
       <div
         ref={trackRef}
         className="ref-spotlight-track no-scrollbar"
         onScroll={handleScroll}
       >
-        {SLIDES.map((slide) => (
-          <div key={slide.title} className="ref-spotlight-slide">
+        {slides.map((slide) => (
+          <div key={slide.id} className="ref-spotlight-slide">
             <img
               src={slide.image}
               alt={slide.alt}
@@ -92,27 +82,31 @@ export function SpotlightCarousel() {
         ))}
       </div>
 
-      <button
-        type="button"
-        className="spotlight-arrow next"
-        aria-label="Next spotlight"
-        onClick={() => goTo(active + 1)}
-      >
-        <ChevronRight size={22} />
-      </button>
-
-      <div className="spotlight-dots" aria-label="Slide selector">
-        {SLIDES.map((slide, idx) => (
+      {slides.length > 1 ? (
+        <>
           <button
-            key={slide.title}
             type="button"
-            className={`spotlight-dot ${idx === active ? "is-active" : ""}`}
-            aria-label={`Show ${slide.title}`}
-            aria-current={idx === active ? "true" : "false"}
-            onClick={() => goTo(idx)}
-          />
-        ))}
-      </div>
+            className="spotlight-arrow next"
+            aria-label="Next spotlight"
+            onClick={() => goTo(active + 1)}
+          >
+            <ChevronRight size={22} />
+          </button>
+
+          <div className="spotlight-dots" aria-label="Slide selector">
+            {slides.map((slide, idx) => (
+              <button
+                key={slide.id}
+                type="button"
+                className={`spotlight-dot ${idx === active ? "is-active" : ""}`}
+                aria-label={`Show ${slide.title}`}
+                aria-current={idx === active ? "true" : "false"}
+                onClick={() => goTo(idx)}
+              />
+            ))}
+          </div>
+        </>
+      ) : null}
     </section>
   );
 }

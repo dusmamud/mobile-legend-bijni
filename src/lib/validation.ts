@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-const safeImageUrlSchema = z
+export const safeImageUrlSchema = z
   .string()
   .trim()
   .min(1)
@@ -11,6 +11,19 @@ const safeImageUrlSchema = z
       val.startsWith("https://") ||
       val.startsWith("http://"),
     "Image must be a relative path or an http(s) URL"
+  );
+
+export const safeHrefSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(300)
+  .refine(
+    (val) =>
+      val.startsWith("/") ||
+      val.startsWith("https://") ||
+      val.startsWith("http://"),
+    "Link must start with /, https://, or http://"
   );
 
 export const productVariantSchema = z.object({
@@ -67,6 +80,64 @@ export const createInquirySchema = z.object({
 export const updateInquiryStatusSchema = z.object({
   status: z.enum(["new", "contacted", "closed"]),
 });
+
+export const createCategorySchema = z.object({
+  name: z.string().trim().min(2).max(80),
+  slug: z.string().trim().max(80).optional(),
+  description: z.string().trim().min(4).max(200),
+  image: safeImageUrlSchema,
+  sortOrder: z.number().int().min(0).max(999).optional().default(0),
+});
+
+export const updateCategorySchema = createCategorySchema.partial();
+
+export const createBrandSchema = z.object({
+  name: z.string().trim().min(1).max(50),
+});
+
+export const updateStoreInfoSchema = z.object({
+  name: z.string().trim().min(2).max(100),
+  tagline: z.string().trim().min(2).max(140),
+  address: z.string().trim().min(4).max(240),
+  city: z.string().trim().min(2).max(80),
+  state: z.string().trim().min(2).max(80),
+  pincode: z.string().trim().regex(/^\d{4,10}$/, "Enter a valid pincode"),
+  phone: z.string().trim().min(8).max(30),
+  whatsapp: z.string().trim().regex(/^\d{8,15}$/, "WhatsApp digits only (e.g. 919876543210)"),
+  email: z.string().trim().email("Enter a valid email").max(254),
+  hoursWeekday: z.string().trim().min(4).max(120),
+  hoursSunday: z.string().trim().min(2).max(120),
+  isMockData: z.boolean(),
+});
+
+export const newsletterSchema = z.object({
+  email: z.string().trim().toLowerCase().email("Please enter a valid email").max(254),
+});
+
+export const createReviewSchema = z.object({
+  authorName: z.string().trim().min(2).max(80),
+  role: z.string().trim().min(1).max(60).optional().default("Verified Buyer"),
+  quote: z.string().trim().min(8).max(500),
+  rating: z.number().int().min(1).max(5).optional().default(5),
+  displayDate: z.string().trim().min(1).max(40).optional().default("Recent"),
+  published: z.boolean().optional().default(true),
+  sortOrder: z.number().int().min(0).max(999).optional().default(0),
+});
+
+export const updateReviewSchema = createReviewSchema.partial();
+
+export const createSpotlightSchema = z.object({
+  title: z.string().trim().min(2).max(80),
+  subtitle: z.string().trim().min(2).max(120),
+  image: safeImageUrlSchema,
+  alt: z.string().trim().min(2).max(160),
+  learnHref: safeHrefSchema,
+  buyHref: safeHrefSchema,
+  sortOrder: z.number().int().min(0).max(999).optional().default(0),
+  active: z.boolean().optional().default(true),
+});
+
+export const updateSpotlightSchema = createSpotlightSchema.partial();
 
 export function slugify(input: string): string {
   return input

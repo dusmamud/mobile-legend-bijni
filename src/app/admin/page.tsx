@@ -1,12 +1,22 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { getCategoriesWithCounts, getInquiries, getProducts } from "@/lib/db";
+import {
+  getAllReviews,
+  getAllSpotlightSlides,
+  getBrands,
+  getCategoriesWithCounts,
+  getInquiries,
+  getNewsletterSubscribers,
+  getProducts,
+  getStoreInfo,
+} from "@/lib/db";
 import { getAdminSession } from "@/lib/supabase/server";
 import { AdminDashboard } from "@/components/AdminDashboard";
 
 export const metadata: Metadata = {
   title: "Store Manager",
-  description: "Manage Mobile Legends Bijni inventory and customer inquiries.",
+  description:
+    "Manage Mobile Legends Bijni inventory, inquiries, categories, homepage content, newsletter, and store settings.",
 };
 
 async function AdminContent() {
@@ -16,8 +26,26 @@ async function AdminContent() {
     return (
       <AdminDashboard
         initialProducts={[]}
-        categories={[]}
+        initialCategories={[]}
+        initialBrands={[]}
         initialInquiries={[]}
+        initialSubscribers={[]}
+        initialReviews={[]}
+        initialSlides={[]}
+        initialStoreInfo={{
+          name: "Mobile Legends Bijni",
+          tagline: "",
+          address: "",
+          city: "",
+          state: "",
+          pincode: "",
+          phone: "",
+          whatsapp: "",
+          email: "",
+          hoursWeekday: "",
+          hoursSunday: "",
+          isMockData: false,
+        }}
         authState={{
           isAuthenticated: Boolean(user),
           isAdmin: false,
@@ -28,17 +56,36 @@ async function AdminContent() {
     );
   }
 
-  const [products, categories, inquiries] = await Promise.all([
+  const [
+    products,
+    categories,
+    brands,
+    inquiries,
+    storeInfo,
+    subscribers,
+    reviews,
+    slides,
+  ] = await Promise.all([
     getProducts({ sort: "newest" }),
     getCategoriesWithCounts(),
+    getBrands(),
     getInquiries(supabase),
+    getStoreInfo(),
+    getNewsletterSubscribers(supabase),
+    getAllReviews(supabase),
+    getAllSpotlightSlides(supabase),
   ]);
 
   return (
     <AdminDashboard
       initialProducts={products}
-      categories={categories}
+      initialCategories={categories}
+      initialBrands={brands}
       initialInquiries={inquiries}
+      initialSubscribers={subscribers}
+      initialReviews={reviews}
+      initialSlides={slides}
+      initialStoreInfo={storeInfo}
       authState={{
         isAuthenticated: true,
         isAdmin: true,
@@ -58,7 +105,8 @@ export default function AdminPage() {
             Store Manager<span className="dot">.</span>
           </h1>
           <p className="cat-hero-sub">
-            Add, edit, or delete products and manage customer inquiries.
+            Manage products, variants, categories, homepage banners, reviews,
+            inquiries, newsletter subscribers, and store settings.
           </p>
         </div>
       </section>

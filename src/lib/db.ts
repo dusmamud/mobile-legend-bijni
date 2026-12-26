@@ -5,9 +5,12 @@ import type {
   Category,
   Inquiry,
   InquiryStatus,
+  NewsletterSubscriber,
   Product,
   ProductSpec,
   ProductVariant,
+  Review,
+  SpotlightSlide,
   StoreInfo,
 } from "./types";
 import { slugify } from "./validation";
@@ -184,6 +187,7 @@ export async function getCategoriesWithCounts(): Promise<
     name: cat.name,
     description: cat.description,
     image: cat.image,
+    sortOrder: cat.sort_order,
     count: counts.get(cat.id) ?? 0,
   }));
 }
@@ -532,5 +536,502 @@ export async function deleteInquiry(
     throw new Error(`Failed to delete inquiry: ${error.message}`);
   }
 
+  return Array.isArray(data) && data.length > 0;
+}
+
+/* ---------- Store Info Admin ---------- */
+
+export async function updateStoreInfo(
+  supabase: SupabaseClient,
+  input: StoreInfo
+): Promise<StoreInfo> {
+  const { data, error } = await supabase
+    .from("store_info")
+    .upsert(
+      {
+        id: 1,
+        name: input.name,
+        tagline: input.tagline,
+        address: input.address,
+        city: input.city,
+        state: input.state,
+        pincode: input.pincode,
+        phone: input.phone,
+        whatsapp: input.whatsapp,
+        email: input.email,
+        hours_weekday: input.hoursWeekday,
+        hours_sunday: input.hoursSunday,
+        is_mock_data: input.isMockData,
+      },
+      { onConflict: "id" }
+    )
+    .select(
+      "name, tagline, address, city, state, pincode, phone, whatsapp, email, hours_weekday, hours_sunday, is_mock_data"
+    )
+    .single();
+
+  if (error || !data) {
+    throw new Error(`Failed to update store info: ${error?.message ?? "unknown error"}`);
+  }
+
+  return mapStoreInfo(data as StoreInfoRow);
+}
+
+/* ---------- Categories Admin ---------- */
+
+export async function createCategory(
+  supabase: SupabaseClient,
+  input: {
+    name: string;
+    slug?: string;
+    description: string;
+    image: string;
+    sortOrder?: number;
+  }
+): Promise<Category & { count: number }> {
+  const baseSlug = slugify(input.slug || input.name) || `cat-${crypto.randomUUID().slice(0, 6)}`;
+  const id = `cat-${baseSlug}`;
+
+  const { data, error } = await supabase
+    .from("categories")
+    .insert({
+      id,
+      slug: baseSlug,
+      name: input.name,
+      description: input.description,
+      image: input.image,
+      sort_order: input.sortOrder ?? 0,
+    })
+    .select("id, slug, name, description, image, sort_order")
+    .single();
+
+  if (error || !data) {
+    throw new Error(`Failed to create category: ${error?.message ?? "unknown error"}`);
+  }
+
+  const row = data as CategoryRow;
+  return {
+    id: row.id,
+    slug: row.slug,
+    name: row.name,
+    description: row.description,
+    image: row.image,
+    sortOrder: row.sort_order,
+    count: 0,
+  };
+}
+
+export async function updateCategory(
+  supabase: SupabaseClient,
+  id: string,
+  patch: Partial<{
+    name: string;
+    slug: string;
+    description: string;
+    image: string;
+    sortOrder: number;
+  }>
+): Promise<Category | null> {
+  const payload: Record<string, unknown> = {};
+  if (patch.name !== undefined) payload.name = patch.name;
+  if (patch.slug !== undefined) payload.slug = slugify(patch.slug);
+  if (patch.description !== undefined) payload.description = patch.description;
+  if (patch.image !== undefined) payload.image = patch.image;
+  if (patch.sortOrder !== undefined) payload.sort_order = patch.sortOrder;
+
+  const { data, error } = await supabase
+    .from("categories")
+    .update(payload)
+    .eq("id", id)
+    .select("id, slug, name, description, image, sort_order")
+    .maybeSingle();
+
+  if (error) {
+    throw new Error(`Failed to update category: ${error.message}`);
+  }
+  if (!data) return null;
+
+  const row = data as CategoryRow;
+  return {
+    id: row.id,
+    slug: row.slug,
+    name: row.name,
+    description: row.description,
+    image: row.image,
+    sortOrder: row.sort_order,
+  };
+}
+
+export async function deleteCategory(
+  supabase: SupabaseClient,
+  id: string
+): Promise<{ deleted: boolean; conflict?: string }> {
+  const { count } = await supabase
+    .from("products")
+    .select("id", { count: "exact", head: true })
+    .eq("category_id", id);
+
+  if ((count ?? 0) > 0) {
+    return {
+      deleted: false,
+      conflict: `Cannot delete: ${count} product(s) still belong to this category. Move or delete them first.`,
+    };
+  }
+
+  const { data, error } = await supabase
+    .from("categories")
+    .delete()
+    .eq("id", id)
+    .select("id");
+
+  if (error) {
+    throw new Error(`Failed to delete category: ${error.message}`);
+  }
+
+  return { deleted: Array.isArray(data) && data.length > 0 };
+}
+
+/* ---------- Brands Admin ---------- */
+
+export async function createBrand(
+  supabase: SupabaseClient,
+  name: string
+): Promise<string> {
+  const clean = name.trim();
+  const { error } = await supabase
+    .from("brands")
+    .upsert({ name: clean }, { onConflict: "name", ignoreDuplicates: true });
+
+  if (error) {
+    throw new Error(`Failed to add brand: ${error.message}`);
+  }
+  return clean;
+}
+
+export async function deleteBrand(
+  supabase: SupabaseClient,
+  name: string
+): Promise<boolean> {
+  const { data, error } = await supabase
+    .from("brands")
+    .delete()
+    .eq("name", name)
+    .select("name");
+
+  if (error) {
+    throw new Error(`Failed to delete brand: ${error.message}`);
+  }
+  return Array.isArray(data) && data.length > 0;
+}
+
+/* ---------- Newsletter Subscribers ---------- */
+
+export async function subscribeNewsletter(
+  email: string
+): Promise<{ duplicate: boolean }> {
+  const supabase = createPublicSupabaseClient();
+  const { error } = await supabase
+    .from("newsletter_subscribers")
+    .insert({ email: email.trim().toLowerCase() });
+
+  if (error) {
+    if (error.code === "23505") {
+      return { duplicate: true };
+    }
+    throw new Error(`Failed to subscribe: ${error.message}`);
+  }
+  return { duplicate: false };
+}
+
+export async function getNewsletterSubscribers(
+  supabase: SupabaseClient
+): Promise<NewsletterSubscriber[]> {
+  const { data, error } = await supabase
+    .from("newsletter_subscribers")
+    .select("id, email, created_at")
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    throw new Error(`Failed to load subscribers: ${error.message}`);
+  }
+
+  return ((data ?? []) as Array<{ id: string; email: string; created_at: string }>).map(
+    (row) => ({
+      id: row.id,
+      email: row.email,
+      createdAt: row.created_at,
+    })
+  );
+}
+
+export async function deleteNewsletterSubscriber(
+  supabase: SupabaseClient,
+  id: string
+): Promise<boolean> {
+  const { data, error } = await supabase
+    .from("newsletter_subscribers")
+    .delete()
+    .eq("id", id)
+    .select("id");
+
+  if (error) {
+    throw new Error(`Failed to delete subscriber: ${error.message}`);
+  }
+  return Array.isArray(data) && data.length > 0;
+}
+
+/* ---------- Customer Reviews ---------- */
+
+interface ReviewRow {
+  id: string;
+  author_name: string;
+  role: string;
+  quote: string;
+  rating: number;
+  display_date: string;
+  published: boolean;
+  sort_order: number;
+  created_at: string;
+}
+
+function mapReview(row: ReviewRow): Review {
+  return {
+    id: row.id,
+    authorName: row.author_name,
+    role: row.role,
+    quote: row.quote,
+    rating: row.rating,
+    displayDate: row.display_date,
+    published: row.published,
+    sortOrder: row.sort_order,
+    createdAt: row.created_at,
+  };
+}
+
+export async function getPublishedReviews(): Promise<Review[]> {
+  const supabase = createPublicSupabaseClient();
+  const { data, error } = await supabase
+    .from("reviews")
+    .select("id, author_name, role, quote, rating, display_date, published, sort_order, created_at")
+    .eq("published", true)
+    .order("sort_order", { ascending: true })
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    throw new Error(`Failed to load reviews: ${error.message}`);
+  }
+  return ((data ?? []) as ReviewRow[]).map(mapReview);
+}
+
+export async function getAllReviews(supabase: SupabaseClient): Promise<Review[]> {
+  const { data, error } = await supabase
+    .from("reviews")
+    .select("id, author_name, role, quote, rating, display_date, published, sort_order, created_at")
+    .order("sort_order", { ascending: true })
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    throw new Error(`Failed to load all reviews: ${error.message}`);
+  }
+  return ((data ?? []) as ReviewRow[]).map(mapReview);
+}
+
+export async function createReview(
+  supabase: SupabaseClient,
+  input: Omit<Review, "id" | "createdAt">
+): Promise<Review> {
+  const id = `rev-${crypto.randomUUID().slice(0, 8)}`;
+  const { data, error } = await supabase
+    .from("reviews")
+    .insert({
+      id,
+      author_name: input.authorName,
+      role: input.role,
+      quote: input.quote,
+      rating: input.rating,
+      display_date: input.displayDate,
+      published: input.published,
+      sort_order: input.sortOrder,
+    })
+    .select("id, author_name, role, quote, rating, display_date, published, sort_order, created_at")
+    .single();
+
+  if (error || !data) {
+    throw new Error(`Failed to create review: ${error?.message ?? "unknown error"}`);
+  }
+  return mapReview(data as ReviewRow);
+}
+
+export async function updateReview(
+  supabase: SupabaseClient,
+  id: string,
+  patch: Partial<Omit<Review, "id" | "createdAt">>
+): Promise<Review | null> {
+  const payload: Record<string, unknown> = {};
+  if (patch.authorName !== undefined) payload.author_name = patch.authorName;
+  if (patch.role !== undefined) payload.role = patch.role;
+  if (patch.quote !== undefined) payload.quote = patch.quote;
+  if (patch.rating !== undefined) payload.rating = patch.rating;
+  if (patch.displayDate !== undefined) payload.display_date = patch.displayDate;
+  if (patch.published !== undefined) payload.published = patch.published;
+  if (patch.sortOrder !== undefined) payload.sort_order = patch.sortOrder;
+
+  const { data, error } = await supabase
+    .from("reviews")
+    .update(payload)
+    .eq("id", id)
+    .select("id, author_name, role, quote, rating, display_date, published, sort_order, created_at")
+    .maybeSingle();
+
+  if (error) {
+    throw new Error(`Failed to update review: ${error.message}`);
+  }
+  return data ? mapReview(data as ReviewRow) : null;
+}
+
+export async function deleteReview(
+  supabase: SupabaseClient,
+  id: string
+): Promise<boolean> {
+  const { data, error } = await supabase
+    .from("reviews")
+    .delete()
+    .eq("id", id)
+    .select("id");
+
+  if (error) {
+    throw new Error(`Failed to delete review: ${error.message}`);
+  }
+  return Array.isArray(data) && data.length > 0;
+}
+
+/* ---------- Spotlight Slides ---------- */
+
+interface SpotlightRow {
+  id: string;
+  title: string;
+  subtitle: string;
+  image: string;
+  alt: string;
+  learn_href: string;
+  buy_href: string;
+  sort_order: number;
+  active: boolean;
+  created_at: string;
+}
+
+function mapSpotlight(row: SpotlightRow): SpotlightSlide {
+  return {
+    id: row.id,
+    title: row.title,
+    subtitle: row.subtitle,
+    image: row.image,
+    alt: row.alt,
+    learnHref: row.learn_href,
+    buyHref: row.buy_href,
+    sortOrder: row.sort_order,
+    active: row.active,
+    createdAt: row.created_at,
+  };
+}
+
+export async function getActiveSpotlightSlides(): Promise<SpotlightSlide[]> {
+  const supabase = createPublicSupabaseClient();
+  const { data, error } = await supabase
+    .from("spotlight_slides")
+    .select("id, title, subtitle, image, alt, learn_href, buy_href, sort_order, active, created_at")
+    .eq("active", true)
+    .order("sort_order", { ascending: true })
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    throw new Error(`Failed to load spotlight slides: ${error.message}`);
+  }
+  return ((data ?? []) as SpotlightRow[]).map(mapSpotlight);
+}
+
+export async function getAllSpotlightSlides(
+  supabase: SupabaseClient
+): Promise<SpotlightSlide[]> {
+  const { data, error } = await supabase
+    .from("spotlight_slides")
+    .select("id, title, subtitle, image, alt, learn_href, buy_href, sort_order, active, created_at")
+    .order("sort_order", { ascending: true })
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    throw new Error(`Failed to load all spotlight slides: ${error.message}`);
+  }
+  return ((data ?? []) as SpotlightRow[]).map(mapSpotlight);
+}
+
+export async function createSpotlightSlide(
+  supabase: SupabaseClient,
+  input: Omit<SpotlightSlide, "id" | "createdAt">
+): Promise<SpotlightSlide> {
+  const id = `slide-${crypto.randomUUID().slice(0, 8)}`;
+  const { data, error } = await supabase
+    .from("spotlight_slides")
+    .insert({
+      id,
+      title: input.title,
+      subtitle: input.subtitle,
+      image: input.image,
+      alt: input.alt,
+      learn_href: input.learnHref,
+      buy_href: input.buyHref,
+      sort_order: input.sortOrder,
+      active: input.active,
+    })
+    .select("id, title, subtitle, image, alt, learn_href, buy_href, sort_order, active, created_at")
+    .single();
+
+  if (error || !data) {
+    throw new Error(`Failed to create spotlight slide: ${error?.message ?? "unknown error"}`);
+  }
+  return mapSpotlight(data as SpotlightRow);
+}
+
+export async function updateSpotlightSlide(
+  supabase: SupabaseClient,
+  id: string,
+  patch: Partial<Omit<SpotlightSlide, "id" | "createdAt">>
+): Promise<SpotlightSlide | null> {
+  const payload: Record<string, unknown> = {};
+  if (patch.title !== undefined) payload.title = patch.title;
+  if (patch.subtitle !== undefined) payload.subtitle = patch.subtitle;
+  if (patch.image !== undefined) payload.image = patch.image;
+  if (patch.alt !== undefined) payload.alt = patch.alt;
+  if (patch.learnHref !== undefined) payload.learn_href = patch.learnHref;
+  if (patch.buyHref !== undefined) payload.buy_href = patch.buyHref;
+  if (patch.sortOrder !== undefined) payload.sort_order = patch.sortOrder;
+  if (patch.active !== undefined) payload.active = patch.active;
+
+  const { data, error } = await supabase
+    .from("spotlight_slides")
+    .update(payload)
+    .eq("id", id)
+    .select("id, title, subtitle, image, alt, learn_href, buy_href, sort_order, active, created_at")
+    .maybeSingle();
+
+  if (error) {
+    throw new Error(`Failed to update spotlight slide: ${error.message}`);
+  }
+  return data ? mapSpotlight(data as SpotlightRow) : null;
+}
+
+export async function deleteSpotlightSlide(
+  supabase: SupabaseClient,
+  id: string
+): Promise<boolean> {
+  const { data, error } = await supabase
+    .from("spotlight_slides")
+    .delete()
+    .eq("id", id)
+    .select("id");
+
+  if (error) {
+    throw new Error(`Failed to delete spotlight slide: ${error.message}`);
+  }
   return Array.isArray(data) && data.length > 0;
 }

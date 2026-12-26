@@ -34,7 +34,8 @@ async function ContactContent() {
                   {storeInfo.city}, {storeInfo.state}
                 </p>
                 <p style={{ fontSize: "0.875rem", color: "var(--zinc-400)" }}>
-                  {storeInfo.address} (Mock)
+                  {storeInfo.address}
+                  {storeInfo.isMockData ? " (Sample)" : ""}
                 </p>
               </div>
             </div>
@@ -45,9 +46,9 @@ async function ContactContent() {
               </span>
               <div>
                 <strong>Store Hours</strong>
-                <p>Monday - Saturday</p>
+                <p>{storeInfo.hoursWeekday}</p>
                 <p style={{ fontSize: "0.875rem", fontStyle: "italic", color: "var(--zinc-400)" }}>
-                  Closed on Sundays
+                  {storeInfo.hoursSunday}
                 </p>
               </div>
             </div>

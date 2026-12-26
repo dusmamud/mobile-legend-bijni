@@ -4,6 +4,7 @@ export interface Category {
   name: string;
   description: string;
   image: string;
+  sortOrder?: number;
 }
 
 export interface ProductVariant {
@@ -70,6 +71,37 @@ export interface StoreInfo {
   hoursWeekday: string;
   hoursSunday: string;
   isMockData: boolean;
+}
+
+export interface NewsletterSubscriber {
+  id: string;
+  email: string;
+  createdAt: string;
+}
+
+export interface Review {
+  id: string;
+  authorName: string;
+  role: string;
+  quote: string;
+  rating: number;
+  displayDate: string;
+  published: boolean;
+  sortOrder: number;
+  createdAt: string;
+}
+
+export interface SpotlightSlide {
+  id: string;
+  title: string;
+  subtitle: string;
+  image: string;
+  alt: string;
+  learnHref: string;
+  buyHref: string;
+  sortOrder: number;
+  active: boolean;
+  createdAt: string;
 }
 
 export interface StoreDatabase {

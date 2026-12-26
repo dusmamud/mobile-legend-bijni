@@ -4,6 +4,7 @@ import { Inter } from "next/font/google";
 import "./globals.css";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
+import { getBrands, getStoreInfo } from "@/lib/db";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -20,6 +21,11 @@ export const metadata: Metadata = {
     "Discover the latest smartphones, premium accessories, and unbeatable deals at Mobile Legends Bijni, Assam.",
 };
 
+async function LiveFooter() {
+  const [storeInfo, brands] = await Promise.all([getStoreInfo(), getBrands()]);
+  return <SiteFooter storeInfo={storeInfo} brands={brands} />;
+}
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={inter.variable}>
@@ -31,7 +37,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <SiteHeader />
         </Suspense>
         <main id="main-content">{children}</main>
-        <SiteFooter />
+        <Suspense fallback={<footer className="ref-footer" style={{ minHeight: 160 }} />}>
+          <LiveFooter />
+        </Suspense>
       </body>
     </html>
   );

@@ -1,38 +1,29 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { getCategoriesWithCounts, getProducts, getStoreInfo } from "@/lib/db";
+import {
+  getActiveSpotlightSlides,
+  getCategoriesWithCounts,
+  getProducts,
+  getPublishedReviews,
+  getStoreInfo,
+} from "@/lib/db";
 import { formatINR } from "@/lib/format";
 import { SpotlightCarousel } from "@/components/SpotlightCarousel";
 
-const SAMPLE_REVIEWS = [
-  {
-    quote:
-      '"Bought my new 5G phone from Mobile Legends Bijni last month. Sealed box, honest pricing, and quick data transfer from my old device."',
-    name: "Arjun Boro (Sample)",
-    role: "Verified Buyer",
-    date: "2 weeks ago",
-  },
-  {
-    quote:
-      '"EMI paperwork took less than 20 minutes and the staff patiently explained all camera features before I picked the final model."',
-    name: "Sneha Roy (Sample)",
-    role: "Verified Buyer",
-    date: "1 month ago",
-  },
-  {
-    quote:
-      '"Best place in Bijni for original fast chargers, earbuds, and upgrades. Got a fair exchange value on my previous smartphone."',
-    name: "Rohan Das (Sample)",
-    role: "Verified Buyer",
-    date: "2 months ago",
-  },
-];
-
-function StarRow() {
+function StarRow({ rating = 5 }: { rating?: number }) {
+  const clamped = Math.max(1, Math.min(5, rating));
   return (
-    <div className="ref-stars" aria-label="5 out of 5 stars">
+    <div className="ref-stars" aria-label={`${clamped} out of 5 stars`}>
       {[0, 1, 2, 3, 4].map((i) => (
-        <svg key={i} width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+        <svg
+          key={i}
+          width="20"
+          height="20"
+          viewBox="0 0 20 20"
+          fill="currentColor"
+          aria-hidden="true"
+          style={{ opacity: i < clamped ? 1 : 0.25 }}
+        >
           <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
         </svg>
       ))}
@@ -41,11 +32,14 @@ function StarRow() {
 }
 
 async function HomeDynamicSections() {
-  const [categories, allProducts, storeInfo] = await Promise.all([
-    getCategoriesWithCounts(),
-    getProducts({ sort: "newest" }),
-    getStoreInfo(),
-  ]);
+  const [slides, categories, allProducts, reviews, storeInfo] =
+    await Promise.all([
+      getActiveSpotlightSlides(),
+      getCategoriesWithCounts(),
+      getProducts({ sort: "newest" }),
+      getPublishedReviews(),
+      getStoreInfo(),
+    ]);
 
   const latestProducts = allProducts
     .filter((p) => p.featured || p.badge === "New")
@@ -56,6 +50,9 @@ async function HomeDynamicSections() {
 
   return (
     <>
+      {/* Section 1: Flagship Spotlight Carousel */}
+      <SpotlightCarousel slides={slides} />
+
       {/* Section 2: Shop by Category */}
       <section className="ref-categories">
         <div className="container-1400">
@@ -141,9 +138,7 @@ async function HomeDynamicSections() {
               <div className="ref-card-copy">
                 <span className="ref-card-eyebrow">{p.brand}</span>
                 <h3>{p.name}</h3>
-                <p className="ref-card-sub">
-                  Incredible performance. Unbeatable value.
-                </p>
+                <p className="ref-card-sub">{p.shortDescription}</p>
                 <p className="ref-card-price">{formatINR(p.price)}</p>
               </div>
               <div className="ref-card-media">
@@ -161,37 +156,41 @@ async function HomeDynamicSections() {
       </section>
 
       {/* Section 5: Client Feedback */}
-      <section className="ref-feedback">
-        <div className="container-1400">
-          <div className="ref-feedback-head">
-            <h2>Client Feedback</h2>
-            <h3>Trusted across Bijni &amp; Chirang.</h3>
-          </div>
-          <div className="ref-feedback-grid">
-            {SAMPLE_REVIEWS.map((review) => (
-              <article key={review.name} className="ref-review-card">
-                <div>
-                  <StarRow />
-                  <p className="ref-review-quote">{review.quote}</p>
-                </div>
-                <div className="ref-review-foot">
+      {reviews.length > 0 ? (
+        <section className="ref-feedback">
+          <div className="container-1400">
+            <div className="ref-feedback-head">
+              <h2>Client Feedback</h2>
+              <h3>
+                Trusted across {storeInfo.city} &amp; {storeInfo.state}.
+              </h3>
+            </div>
+            <div className="ref-feedback-grid">
+              {reviews.map((review) => (
+                <article key={review.id} className="ref-review-card">
                   <div>
-                    <h4>{review.name}</h4>
-                    <p>{review.role}</p>
+                    <StarRow rating={review.rating} />
+                    <p className="ref-review-quote">&ldquo;{review.quote}&rdquo;</p>
                   </div>
-                  <span className="ref-review-date">{review.date}</span>
-                </div>
-              </article>
-            ))}
+                  <div className="ref-review-foot">
+                    <div>
+                      <h4>{review.authorName}</h4>
+                      <p>{review.role}</p>
+                    </div>
+                    <span className="ref-review-date">{review.displayDate}</span>
+                  </div>
+                </article>
+              ))}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      ) : null}
 
       {/* Section 6: Store Banner */}
       <section className="ref-promo-band">
         <div className="ref-promo-inner">
           <div>
-            <h2>Bijni&apos;s #1 Mobile Destination</h2>
+            <h2>{storeInfo.city}&apos;s #1 Mobile Destination</h2>
             <p>
               Sealed smartphones, hands-on demos, zero-stress EMI, and instant
               exchange at {storeInfo.address}, {storeInfo.city}.
@@ -203,7 +202,7 @@ async function HomeDynamicSections() {
             </Link>
             <a
               href={`https://wa.me/${storeInfo.whatsapp}?text=${encodeURIComponent(
-                "Hi Mobile Legends Bijni, please share today's offers and EMI plans."
+                `Hi ${storeInfo.name}, please share today's offers and EMI plans.`
               )}`}
               target="_blank"
               rel="noopener noreferrer"
@@ -273,9 +272,6 @@ export default function HomePage() {
           </div>
         </div>
       </section>
-
-      {/* Section 1: Flagship Spotlight Carousel */}
-      <SpotlightCarousel />
 
       <Suspense
         fallback={

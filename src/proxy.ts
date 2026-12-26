@@ -6,6 +6,15 @@ export async function proxy(request: NextRequest) {
     request,
   });
 
+  // Skip remote auth verification for anonymous requests with no Supabase session cookie.
+  const hasAuthCookie = request.cookies
+    .getAll()
+    .some((cookie) => cookie.name.startsWith("sb-"));
+
+  if (!hasAuthCookie) {
+    return supabaseResponse;
+  }
+
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const publishableKey =
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ??
@@ -45,6 +54,12 @@ export const config = {
     "/admin/:path*",
     "/api/products/:path*",
     "/api/inquiries/:path*",
+    "/api/categories/:path*",
+    "/api/brands/:path*",
+    "/api/store-info/:path*",
+    "/api/newsletter/:path*",
+    "/api/reviews/:path*",
+    "/api/spotlight/:path*",
     "/api/upload/:path*",
   ],
 };
