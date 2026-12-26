@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" fill="none">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="42%" r="68%">
+      <stop offset="0%" stop-color="#F8F9FB"/>
+      <stop offset="100%" stop-color="#E6E9EF"/>
+    </radialGradient>
+    <linearGradient id="caseBody" x1="250" y1="260" x2="560" y2="570" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="55%" stop-color="#EEF1F5"/>
+      <stop offset="100%" stop-color="#D5DBE4"/>
+    </linearGradient>
+    <linearGradient id="caseLid" x1="270" y1="205" x2="530" y2="335" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#DDE2EA"/>
+    </linearGradient>
+    <linearGradient id="stem" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#CFD6E0"/>
+    </linearGradient>
+    <filter id="shadow" x="120" y="160" width="560" height="520" filterUnits="userSpaceOnUse">
+      <feDropShadow dx="0" dy="36" stdDeviation="28" flood-color="#1E293B" flood-opacity="0.16"/>
+    </filter>
+  </defs>
+  <rect width="800" height="800" fill="url(#bg)"/>
+  <ellipse cx="400" cy="602" rx="195" ry="26" fill="#1E293B" opacity="0.12"/>
+  <g filter="url(#shadow)">
+    <!-- Open charging case -->
+    <rect x="235" y="290" width="330" height="275" rx="82" fill="url(#caseBody)" stroke="#FFFFFF" stroke-width="2"/>
+    <path d="M250 320C250 250 302 200 400 200C498 200 550 250 550 320H250Z" fill="url(#caseLid)" stroke="#FFFFFF" stroke-width="2"/>
+    <rect x="260" y="305" width="280" height="44" rx="22" fill="#C7CFDB"/>
+    <circle cx="400" cy="402" r="5" fill="#10B981"/>
+    <rect x="355" y="286" width="90" height="8" rx="4" fill="#9AA5B4" opacity="0.5"/>
+    <!-- Left earbud -->
+    <g transform="translate(302 185) rotate(-10)">
+      <path d="M40 30C16 30 0 49 0 74C0 99 16 117 40 117H52V208C52 217 59 224 68 224C77 224 84 217 84 208V74C84 49 65 30 40 30Z" fill="url(#stem)"/>
+      <ellipse cx="14" cy="73" rx="12" ry="22" fill="#2A3240"/>
+      <rect x="66" y="138" width="6" height="32" rx="3" fill="#475569" opacity="0.6"/>
+      <circle cx="46" cy="54" r="6" fill="#334155"/>
+    </g>
+    <!-- Right earbud -->
+    <g transform="translate(498 185) scale(-1 1) rotate(-10)">
+      <path d="M40 30C16 30 0 49 0 74C0 99 16 117 40 117H52V208C52 217 59 224 68 224C77 224 84 217 84 208V74C84 49 65 30 40 30Z" fill="url(#stem)"/>
+      <ellipse cx="14" cy="73" rx="12" ry="22" fill="#2A3240"/>
+      <rect x="66" y="138" width="6" height="32" rx="3" fill="#475569" opacity="0.6"/>
+      <circle cx="46" cy="54" r="6" fill="#334155"/>
+    </g>
+  </g>
+</svg>

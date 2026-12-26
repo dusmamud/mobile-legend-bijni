@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" fill="none">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="42%" r="68%">
+      <stop offset="0%" stop-color="#F8F9FB"/>
+      <stop offset="100%" stop-color="#E6E9EF"/>
+    </radialGradient>
+    <linearGradient id="frame" x1="160" y1="180" x2="640" y2="620" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#DFE3EA"/>
+      <stop offset="50%" stop-color="#AAB3C0"/>
+      <stop offset="100%" stop-color="#768090"/>
+    </linearGradient>
+    <linearGradient id="disp" x1="190" y1="210" x2="610" y2="590" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#111827"/>
+      <stop offset="55%" stop-color="#1E3A5F"/>
+      <stop offset="100%" stop-color="#0F172A"/>
+    </linearGradient>
+    <filter id="shadow" x="100" y="130" width="600" height="540" filterUnits="userSpaceOnUse">
+      <feDropShadow dx="0" dy="32" stdDeviation="26" flood-color="#0F172A" flood-opacity="0.22"/>
+    </filter>
+  </defs>
+  <rect width="800" height="800" fill="url(#bg)"/>
+  <ellipse cx="400" cy="612" rx="235" ry="22" fill="#0F172A" opacity="0.13"/>
+  <g filter="url(#shadow)">
+    <rect x="148" y="218" width="504" height="364" rx="28" fill="url(#frame)"/>
+    <rect x="160" y="230" width="480" height="340" rx="20" fill="#090C11"/>
+    <rect x="176" y="246" width="448" height="308" rx="12" fill="url(#disp)"/>
+    <!-- Abstract architectural wallpaper -->
+    <circle cx="520" cy="360" r="145" fill="#D97706" opacity="0.22"/>
+    <circle cx="315" cy="485" r="185" fill="#3B82F6" opacity="0.22"/>
+    <path d="M176 470C275 390 420 430 624 335V554H176V470Z" fill="#0B1120" opacity="0.48"/>
+    <circle cx="400" cy="238" r="3" fill="#475569"/>
+  </g>
+</svg>

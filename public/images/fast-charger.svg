@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" fill="none">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="42%" r="68%">
+      <stop offset="0%" stop-color="#F8F9FB"/>
+      <stop offset="100%" stop-color="#E6E9EF"/>
+    </radialGradient>
+    <linearGradient id="brick" x1="255" y1="220" x2="545" y2="570" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2D333E"/>
+      <stop offset="55%" stop-color="#191D24"/>
+      <stop offset="100%" stop-color="#0F1218"/>
+    </linearGradient>
+    <filter id="shadow" x="140" y="150" width="520" height="530" filterUnits="userSpaceOnUse">
+      <feDropShadow dx="0" dy="34" stdDeviation="26" flood-color="#0F172A" flood-opacity="0.22"/>
+    </filter>
+  </defs>
+  <rect width="800" height="800" fill="url(#bg)"/>
+  <ellipse cx="400" cy="610" rx="185" ry="24" fill="#0F172A" opacity="0.14"/>
+  <g filter="url(#shadow)">
+    <!-- Subtle coiled braided cable behind -->
+    <path d="M510 515C605 515 628 450 612 372C596 294 556 268 500 268" stroke="#334155" stroke-width="14" stroke-linecap="round" fill="none"/>
+    <!-- Charger brick -->
+    <rect x="256" y="218" width="288" height="352" rx="44" fill="url(#brick)"/>
+    <rect x="256" y="218" width="288" height="352" rx="44" stroke="#475569" stroke-width="1.5" opacity="0.45"/>
+    <!-- Two front pins subtly hinted on top -->
+    <rect x="336" y="176" width="22" height="44" rx="10" fill="#B6BEC9"/>
+    <rect x="442" y="176" width="22" height="44" rx="10" fill="#B6BEC9"/>
+    <!-- Dual USB-C ports -->
+    <rect x="348" y="348" width="104" height="28" rx="14" fill="#090C11" stroke="#4B5563" stroke-width="2"/>
+    <rect x="366" y="358" width="68" height="8" rx="4" fill="#374151"/>
+    <rect x="348" y="408" width="104" height="28" rx="14" fill="#090C11" stroke="#4B5563" stroke-width="2"/>
+    <rect x="366" y="418" width="68" height="8" rx="4" fill="#374151"/>
+    <!-- Minimal accent stripe & wattage dot -->
+    <circle cx="400" cy="492" r="7" fill="#D97706"/>
+    <rect x="292" y="250" width="90" height="4" rx="2" fill="#FFFFFF" opacity="0.16"/>
+  </g>
+</svg>
