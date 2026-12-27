@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { Pencil, Plus, Trash2, Upload, X } from "lucide-react";
 import type { Category } from "@/lib/types";
+import { getStorageAssetUrl } from "@/lib/supabase/env";
 
 interface AdminCategoriesBrandsTabProps {
   categories: Array<Category & { count: number }>;
@@ -25,7 +26,7 @@ const EMPTY_CAT: CatFormState = {
   name: "",
   slug: "",
   description: "",
-  image: "/images/ref/cat-smartphones.webp",
+  image: getStorageAssetUrl("ref/cat-smartphones.webp"),
   sortOrder: "0",
 };
 

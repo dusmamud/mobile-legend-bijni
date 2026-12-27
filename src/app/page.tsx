@@ -8,6 +8,7 @@ import {
   getStoreInfo,
 } from "@/lib/db";
 import { formatINR } from "@/lib/format";
+import { getStorageAssetUrl } from "@/lib/supabase/env";
 import { SpotlightCarousel } from "@/components/SpotlightCarousel";
 
 function StarRow({ rating = 5 }: { rating?: number }) {
@@ -247,7 +248,7 @@ export default function HomePage() {
       {/* Section 0: Hero */}
       <section className="ref-hero">
         <img
-          src="/images/ref/hero-bg.webp"
+          src={getStorageAssetUrl("ref/hero-bg.webp")}
           alt="Leading Mobile Retail"
           className="ref-hero-img"
           width={1920}

@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { Pencil, Plus, Star, Trash2, Upload, X } from "lucide-react";
 import type { Review, SpotlightSlide } from "@/lib/types";
+import { getStorageAssetUrl } from "@/lib/supabase/env";
 
 interface AdminContentTabProps {
   slides: SpotlightSlide[];
@@ -15,7 +16,7 @@ interface AdminContentTabProps {
 const EMPTY_SLIDE = {
   title: "",
   subtitle: "",
-  image: "/images/ref/spotlight-iphone.webp",
+  image: getStorageAssetUrl("ref/spotlight-iphone.webp"),
   alt: "",
   learnHref: "/catalog",
   buyHref: "/catalog",

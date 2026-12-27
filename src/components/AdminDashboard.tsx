@@ -35,6 +35,7 @@ import type {
 import { formatINR, formatShortDate } from "@/lib/format";
 import { downloadCsv } from "@/lib/csv";
 import { createClient } from "@/lib/supabase/client";
+import { getStorageAssetUrl } from "@/lib/supabase/env";
 import { AdminCategoriesBrandsTab } from "./admin/AdminCategoriesBrandsTab";
 import { AdminContentTab } from "./admin/AdminContentTab";
 import { AdminStoreSettingsTab } from "./admin/AdminStoreSettingsTab";
@@ -68,20 +69,21 @@ type AdminTab =
   | "settings";
 
 const IMAGE_PRESETS = [
-  { label: "iPhone 17 Pro", value: "/images/ref/prod-iphone-17-pro.webp" },
-  { label: "Galaxy S26 Ultra", value: "/images/ref/prod-galaxy-s26-ultra.webp" },
-  { label: "iPhone 16", value: "/images/ref/prod-iphone-16.webp" },
-  { label: "iPhone 15", value: "/images/ref/prod-iphone-15.webp" },
-  { label: "OnePlus 15", value: "/images/ref/prod-oneplus-15.webp" },
-  { label: "Galaxy A54 5G", value: "/images/ref/prod-galaxy-a54.webp" },
-  { label: "Apple Watch SE 3", value: "/images/ref/prod-watch-se3.webp" },
-  { label: "Titanium Phone", value: "/images/phone-titanium.jpg" },
-  { label: "Obsidian Black Phone", value: "/images/phone-obsidian.jpg" },
-  { label: "Emerald Sage Phone", value: "/images/phone-emerald.jpg" },
-  { label: "Deep Burgundy Phone", value: "/images/phone-burgundy.jpg" },
-  { label: "ANC Earbuds (SVG)", value: "/images/audio-earbuds.svg" },
-  { label: "Tablet Pro (SVG)", value: "/images/tablet-pro.svg" },
-  { label: "65W GaN Charger (SVG)", value: "/images/fast-charger.svg" },
+  { label: "iPhone 17 Pro", value: getStorageAssetUrl("ref/prod-iphone-17-pro.webp") },
+  { label: "Galaxy S26 Ultra", value: getStorageAssetUrl("ref/prod-galaxy-s26-ultra.webp") },
+  { label: "iPhone 16", value: getStorageAssetUrl("ref/prod-iphone-16.webp") },
+  { label: "iPhone 15", value: getStorageAssetUrl("ref/prod-iphone-15.webp") },
+  { label: "OnePlus 15", value: getStorageAssetUrl("ref/prod-oneplus-15.webp") },
+  { label: "Galaxy A54 5G", value: getStorageAssetUrl("ref/prod-galaxy-a54.webp") },
+  { label: "Apple Watch SE 3", value: getStorageAssetUrl("ref/prod-watch-se3.webp") },
+  { label: "Titanium Phone", value: getStorageAssetUrl("phone-titanium.jpg") },
+  { label: "Obsidian Black Phone", value: getStorageAssetUrl("phone-obsidian.jpg") },
+  { label: "Emerald Sage Phone", value: getStorageAssetUrl("phone-emerald.jpg") },
+  { label: "Deep Burgundy Phone", value: getStorageAssetUrl("phone-burgundy.jpg") },
+  { label: "ANC Earbuds (WebP)", value: getStorageAssetUrl("audio-earbuds.webp") },
+  { label: "Tablet Pro (WebP)", value: getStorageAssetUrl("tablet-pro.webp") },
+  { label: "65W GaN Charger (WebP)", value: getStorageAssetUrl("fast-charger.webp") },
+  { label: "Smartwatch (WebP)", value: getStorageAssetUrl("smartwatch.webp") },
 ];
 
 interface ProductFormState {
@@ -109,7 +111,7 @@ const EMPTY_FORM: ProductFormState = {
   mrp: "",
   stock: "5",
   badge: "",
-  image: "/images/phone-titanium.jpg",
+  image: getStorageAssetUrl("phone-titanium.jpg"),
   gallery: [],
   variants: [],
   specs: [],
